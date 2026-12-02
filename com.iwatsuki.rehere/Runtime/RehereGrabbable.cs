@@ -34,7 +34,17 @@ namespace Rehere
             grab.throwOnDetach = false;
             grab.useDynamicAttach = true; // keep the grab point: a table is held where the hand touched it
             grab.selectMode = UnityEngine.XR.Interaction.Toolkit.Interactables.InteractableSelectMode.Multiple;
+            LogInteractions(grab);
             return grab;
+        }
+
+        // Device testing: logcat shows whether a hand or the controller reaches an object (tag Unity, "[Rehere]")
+        static void LogInteractions(XRGrabInteractable grab)
+        {
+            var name = grab.name;
+            grab.hoverEntered.AddListener(e => Debug.Log($"[Rehere] hover {name} by {e.interactorObject.transform.name}"));
+            grab.selectEntered.AddListener(e => Debug.Log($"[Rehere] grab {name} by {e.interactorObject.transform.name}"));
+            grab.selectExited.AddListener(e => Debug.Log($"[Rehere] release {name}"));
         }
 
         /// <summary>Bounds of all meshes under the transform, in its local space.</summary>

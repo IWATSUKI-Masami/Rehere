@@ -58,6 +58,7 @@ namespace Rehere
 
         async void Start()
         {
+            LogInteractors();
             RefreshSources();
             if (loadOnStart && sources.Count > 0) await LoadAsync(0);
             else UpdateStatus();
@@ -115,9 +116,16 @@ namespace Rehere
             await LoadAsync(Math.Max(index, 0));
         }
 
-        public void FloorUp() { floor.Nudge(FloorStepM); ApplyFloor(); UpdateStatus(); }
+        public void FloorUp() { Debug.Log("[Rehere] button Floor up"); floor.Nudge(FloorStepM); ApplyFloor(); UpdateStatus(); }
 
-        public void FloorDown() { floor.Nudge(-FloorStepM); ApplyFloor(); UpdateStatus(); }
+        public void FloorDown() { Debug.Log("[Rehere] button Floor down"); floor.Nudge(-FloorStepM); ApplyFloor(); UpdateStatus(); }
+
+        /// <summary>Device testing: the rig's interactors in logcat (which ones exist and are active)</summary>
+        static void LogInteractors()
+        {
+            foreach (var i in FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Debug.Log($"[Rehere] interactor {i.GetType().Name} '{i.name}' active={i.isActiveAndEnabled} layers={i.interactionLayers.value}");
+        }
 
         /// <summary>
         /// Puts the photo's camera where the user stands and turns the scene so that it lies
