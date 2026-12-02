@@ -28,6 +28,8 @@ namespace Rehere
         [Tooltip("GLB files exported with XR, renamed to .bytes")]
         [SerializeField] TextAsset[] bundledScenes = Array.Empty<TextAsset>();
         [SerializeField] Text status;
+        [Tooltip("The control panel; \"In front\" also brings it back in front of the user")]
+        [SerializeField] RehereLazyFollow panel;
         [SerializeField] bool loadOnStart = true;
 
         readonly List<SceneSource> sources = new List<SceneSource>();
@@ -104,13 +106,14 @@ namespace Rehere
                 if (asset != null) sources.Add(new SceneSource { Name = asset.name, Asset = asset });
         }
 
-        public async void Next() => await LoadAsync(index + 1);
+        public async void Next() { Debug.Log("[Rehere] button Next"); await LoadAsync(index + 1); }
 
-        public async void Previous() => await LoadAsync(index - 1);
+        public async void Previous() { Debug.Log("[Rehere] button Previous"); await LoadAsync(index - 1); }
 
         /// <summary>Loads the current scene again: objects go back to their places in the photo.</summary>
         public async void Reload()
         {
+            Debug.Log("[Rehere] button Reset");
             if (loading) return;
             RefreshSources();
             await LoadAsync(Math.Max(index, 0));
@@ -134,6 +137,7 @@ namespace Rehere
         /// </summary>
         public void PlaceInFront()
         {
+            if (panel != null) panel.Snap();
             if (anchor == null) return;
             var head = floor.Head;
             var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
