@@ -1,0 +1,43 @@
+# Rehere
+
+1枚の写真から作った3Dシーン（[one-image-to-3d-scene](https://github.com/IWATSUKI-Masami/one-image-to-3d-scene)）を、
+XRグラスで現実の部屋に実物大で表示するビューア。XREAL AURATHON（2027年1月3日締切）への応募用。
+
+## 構成
+
+| 場所 | 中身 |
+|---|---|
+| `com.iwatsuki.rehere/`（このリポジトリ） | 機種に依存しない共通パッケージ。GLBの実行時読み込み（glTFast）、床の検出と実物大配置、物体をつかむ処理、操作パネル |
+| `../XrealSDK/XrealBeamSandbox` | Beam Pro + Air 2 Ultra / One Pro + Eye（XREAL SDK）。`Tools > Rehere > Build XREAL Scene` でシーンを作る |
+| `../ProjectAura/AuraSandbox` | XREAL AURA（Android XR）。AURA到着後に移植予定 |
+
+各プロジェクトの `Packages/manifest.json` から `file:` で参照する（XREAL版: `file:../../../Rehere/com.iwatsuki.rehere`）。
+
+## シーンの作り方（Webアプリ側）
+
+1. one-image-to-3d-scene で3Dシーンを作る（できれば **✨ Arrange** まで。実寸がAIの解析から決まる）
+2. 3D Scene タブの **XR** ボタンで GLB を書き出す
+   - メートル単位、床が y = 0、写真のカメラが原点の真上
+   - 物体ごとに1ノード（`objects` の子）。各物体は約4万ポリゴンに簡略化、テクスチャはJPEG・1024px以下
+   - Arrange の実寸がないときは、人物（なければ一番高い物体）の実際の高さを聞かれる
+
+## グラスへの転送
+
+```powershell
+$adb = "C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe"
+& $adb push scene_xr.glb /sdcard/Android/data/<パッケージ名>/files/Rehere/
+```
+
+アプリ内の「Reset」で一覧を読み直す。`*.glb` を `.bytes` に名前を変えて `Assets/Rehere/Scenes/` に置くと、APKに同梱される。
+
+## 操作
+
+- 物体：手（Air 2 Ultra / AURA）またはコントローラーのレイでつかんで移動・回転。両手でつかむと拡大縮小
+- パネル：◀ Scene / Scene ▶（切り替え）、In front（いま見ている方向に置き直す）、Floor ▲▼（床の高さを5cmずつ補正）、Reset（読み直し）
+- 床：平面検出がある機種は検出した床、ない機種（One Pro + Eye）は「頭の高さ − 1.55m」
+
+## テスト
+
+```bash
+unity test <project-path> --mode EditMode   # Editor を閉じた状態で。manifest の testables に com.iwatsuki.rehere が必要
+```

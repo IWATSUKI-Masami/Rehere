@@ -1,0 +1,13 @@
+{
+  "name": "com.iwatsuki.rehere",
+  "version": "0.1.0",
+  "displayName": "Rehere",
+  "description": "Shows 3D scenes reconstructed from a single photo (one-image-to-3d-scene, XR export) at real scale in XR glasses: loads the GLB at runtime, puts it on the floor in front of the user, and makes every object grabbable. Shared by the XREAL SDK and Android XR projects.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.unity.cloud.gltfast": "6.21.0",
+    "com.unity.xr.interaction.toolkit": "3.0.11",
+    "com.unity.xr.arfoundation": "6.7.1",
+    "com.unity.ugui": "2.0.0"
+  }
+}
