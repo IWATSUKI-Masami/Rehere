@@ -9,7 +9,7 @@ XRグラスで現実の部屋に実物大で表示するビューア。XREAL AUR
 |---|---|
 | `com.iwatsuki.rehere/`（このリポジトリ） | 機種に依存しない共通パッケージ。GLBの実行時読み込み（glTFast）、床の検出と実物大配置、物体をつかむ処理、操作パネル |
 | `../XrealSDK/XrealBeamSandbox` | Beam Pro + Air 2 Ultra / One Pro + Eye（XREAL SDK）。`Tools > Rehere > Build XREAL Scene` でシーンを作る |
-| `../ProjectAura/AuraSandbox` | XREAL AURA（Android XR）。AURA到着後に移植予定 |
+| `../ProjectAura/AuraSandbox` | XREAL AURA（Android XR）。`Tools > Rehere > Build AURA Scene` でシーンを作る（2026-12-10 実機で動作確認） |
 
 各プロジェクトの `Packages/manifest.json` から `file:` で参照する（XREAL版: `file:../../../Rehere/com.iwatsuki.rehere`）。
 
@@ -33,7 +33,9 @@ $adb = "C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Data\PlaybackEngine
 ## 操作
 
 - 物体：手（Air 2 Ultra / AURA）またはコントローラーのレイでつかんで移動・回転。両手でつかむと拡大縮小
-- パネル：◀ Scene / Scene ▶（切り替え）、In front（いま見ている方向に置き直す）、Floor ▲▼（床の高さを5cmずつ補正）、Reset（読み直し）
+- パネル：起動時は目の前の少し下に出て、大きく向きを変えるとついてくる。上のタイトルバーで移動、右下の角で拡大縮小（手で置いたらその場にとどまる）
+  - ◀ Scene / Scene ▶（切り替え）、In front（いま見ている方向に置き直す。パネルも目の前に戻る）、Floor ▲▼（床の高さを5cmずつ補正）、Reset（読み直し）
+  - ボタンは押した瞬間に反応する（ハンドのピンチ中はレイが揺れて、通常のクリックにならないため）
 - 床：平面検出がある機種は検出した床、ない機種（One Pro + Eye）は「頭の高さ − 1.55m」
 
 ## テスト
