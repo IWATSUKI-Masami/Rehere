@@ -17,12 +17,14 @@ namespace Rehere.Editor
     public static class RehereSceneSetup
     {
         static readonly Vector2 PanelSize = new Vector2(560f, 300f);
-        const float PanelScale = 0.001f;
+        // 0.6 mm per pixel: the panel is about 34 cm wide (AURA's view is narrow); the corner grip resizes it
+        const float PanelScale = 0.0006f;
         static readonly Color PanelColor = new Color(0.08f, 0.12f, 0.25f, 0.85f);
         static readonly Color ButtonColor = new Color(0.35f, 0.75f, 1f);
         static readonly Color HandleColor = new Color(1f, 1f, 1f, 0.9f);
-        const float HandleHeight = 40f;
-        const float HandleDepth = 30f;
+        const float TitleHeight = 64f;
+        const float GripSize = 84f;
+        const float HandleDepth = 40f;
 
         /// <param name="head">The rig's camera</param>
         /// <param name="planes">The rig's plane manager, or null on devices without plane detection</param>
@@ -59,12 +61,20 @@ namespace Rehere.Editor
             rt.rotation = Quaternion.LookRotation(position - new Vector3(0f, position.y, 0f));
             rt.localScale = Vector3.one * PanelScale;
 
-            var grab = CreateHandle(rt);
+            var move = CreateTitleBar(rt);
+            var resize = CreateResizeGrip(rt);
             var follow = canvasGo.AddComponent<RehereLazyFollow>();
-            SetFields(follow, ("head", head.transform), ("grab", grab));
+            var followSo = new SerializedObject(follow);
+            followSo.FindProperty("head").objectReferenceValue = head.transform;
+            var handles = followSo.FindProperty("handles");
+            handles.arraySize = 2;
+            handles.GetArrayElementAtIndex(0).objectReferenceValue = move;
+            handles.GetArrayElementAtIndex(1).objectReferenceValue = resize;
+            followSo.ApplyModifiedPropertiesWithoutUndo();
 
             var panel = CreateUiChild<Image>("Background", rt, Vector2.zero, Vector2.one);
             panel.color = PanelColor;
+            panel.transform.SetAsFirstSibling(); // behind the handles made above
 
             var status = CreateUiChild<Text>("Status", rt, new Vector2(0f, 0.45f), Vector2.one, new Vector2(20f, 0f), new Vector2(-20f, -12f));
             status.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -87,27 +97,65 @@ namespace Rehere.Editor
                 var max = new Vector2((col + 1) / (float)columns, 0.42f - row * 0.2f);
                 CreateButton(rt, buttons[i].label, buttons[i].action, min, max);
             }
+            resize.transform.SetAsLastSibling(); // the grip overlaps the corner: draw it on top
             return (status, follow);
         }
 
-        /// <summary>A bar under the panel: pinch it (or point the ray at it and press) to move the panel.</summary>
-        static XRGrabInteractable CreateHandle(RectTransform panel)
+        /// <summary>A title bar above the panel: pinch it (directly or with the ray) to move the panel.</summary>
+        static XRSimpleInteractable CreateTitleBar(RectTransform panel)
         {
-            var bar = CreateUiChild<Image>("Handle", panel, new Vector2(0.3f, 0f), new Vector2(0.7f, 0f), new Vector2(0f, -HandleHeight - 10f), new Vector2(0f, -10f));
+            var bar = CreateUiChild<Image>("Title Bar", panel, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 6f), new Vector2(0f, 6f + TitleHeight));
             bar.color = HandleColor;
+            bar.raycastTarget = false; // the hand ray must hit the collider (grab), not the canvas (UI press)
+            var label = CreateLabel((RectTransform)bar.transform, "Rehere   ✥ move", 24);
+            label.alignment = TextAnchor.MiddleLeft;
+            ((RectTransform)label.transform).offsetMin = new Vector2(16f, 0f);
             var box = bar.gameObject.AddComponent<BoxCollider>();
-            box.size = new Vector3(PanelSize.x * 0.4f, HandleHeight, HandleDepth);
+            box.size = new Vector3(PanelSize.x, TitleHeight, HandleDepth);
 
-            var body = panel.gameObject.AddComponent<Rigidbody>();
-            body.isKinematic = true;
-            body.useGravity = false;
-            var grab = panel.gameObject.AddComponent<XRGrabInteractable>();
-            grab.movementType = XRBaseInteractable.MovementType.Kinematic;
-            grab.throwOnDetach = false;
-            grab.trackRotation = false; // the panel always turns to face the user
-            grab.trackScale = false;
-            grab.useDynamicAttach = true;
-            return grab;
+            var interactable = bar.gameObject.AddComponent<XRSimpleInteractable>();
+            SetColliders(interactable, box);
+            var move = bar.gameObject.AddComponent<RehereMoveHandle>();
+            SetFields(move, ("panel", panel), ("interactable", interactable));
+            return interactable;
+        }
+
+        /// <summary>A grip at the bottom-right corner: pinch it and pull outward to enlarge, inward to shrink.</summary>
+        static XRSimpleInteractable CreateResizeGrip(RectTransform panel)
+        {
+            var grip = CreateUiChild<Image>("Resize Grip", panel, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(6f, -GripSize - 6f), new Vector2(GripSize + 6f, -6f));
+            grip.color = HandleColor;
+            grip.raycastTarget = false; // outside the panel's corner; the ray hits the collider, not the canvas
+            CreateLabel((RectTransform)grip.transform, "⤡", 48);
+            var box = grip.gameObject.AddComponent<BoxCollider>();
+            box.size = new Vector3(GripSize, GripSize, HandleDepth);
+
+            var interactable = grip.gameObject.AddComponent<XRSimpleInteractable>();
+            SetColliders(interactable, box);
+            var resize = grip.gameObject.AddComponent<RehereResizeHandle>();
+            SetFields(resize, ("panel", panel), ("interactable", interactable));
+            return interactable;
+        }
+
+        static void SetColliders(XRBaseInteractable interactable, Collider collider)
+        {
+            var so = new SerializedObject(interactable);
+            var list = so.FindProperty("m_Colliders");
+            list.arraySize = 1;
+            list.GetArrayElementAtIndex(0).objectReferenceValue = collider;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static Text CreateLabel(RectTransform parent, string text, int fontSize)
+        {
+            var label = CreateUiChild<Text>("Label", parent, Vector2.zero, Vector2.one);
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.fontSize = fontSize;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.color = Color.black;
+            label.raycastTarget = false;
+            label.text = text;
+            return label;
         }
 
         static void CreateButton(RectTransform parent, string label, UnityAction action, Vector2 anchorMin, Vector2 anchorMax)

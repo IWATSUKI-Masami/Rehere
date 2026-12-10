@@ -5,8 +5,9 @@ namespace Rehere
 {
     /// <summary>
     /// Keeps a panel within view: it stays still while the user looks around a little, and
-    /// glides back in front of the user when the user turns away or walks off. The panel can
-    /// be grabbed by its handle; where it is released becomes its new place relative to the head.
+    /// glides back in front of the user when the user turns away or walks off. While one of its
+    /// handles is held (title bar: move, corner: resize) it stays where the hand puts it, and after
+    /// that it stays there like a window until <see cref="Snap"/> brings it back in front.
     /// </summary>
     public class RehereLazyFollow : MonoBehaviour
     {
@@ -15,17 +16,18 @@ namespace Rehere
 
         [SerializeField] Transform head;
         [Tooltip("Place relative to the head, turned with the head's heading: x right, y up, z forward (m)")]
-        [SerializeField] Vector3 offset = new Vector3(-0.2f, -0.2f, 0.6f);
+        [SerializeField] Vector3 offset = new Vector3(-0.15f, -0.25f, 0.8f);
         [Tooltip("Follow when the panel is this far off the heading (degrees)")]
         [SerializeField] float maxAngleDeg = 35f;
         [Tooltip("Follow when the panel is this much farther or closer than its place (m)")]
         [SerializeField] float maxDriftM = 0.3f;
         [SerializeField] float followSpeed = 4f;
-        [Tooltip("The panel's grab handle, or null")]
-        [SerializeField] XRGrabInteractable grab;
+        [Tooltip("The panel's handles (move, resize): the panel does not follow while one is held")]
+        [SerializeField] XRBaseInteractable[] handles = System.Array.Empty<XRBaseInteractable>();
 
         bool placed;
         bool following;
+        bool pinned; // moved or resized by hand: stays there like a window until Snap (the "In front" button)
         float startTime;
 
         public Transform Head { get => head; set => head = value; }
@@ -34,12 +36,18 @@ namespace Rehere
 
         void OnEnable()
         {
-            if (grab != null) grab.selectExited.AddListener(OnReleased);
+            foreach (var h in handles) if (h != null) h.selectExited.AddListener(OnReleased);
         }
 
         void OnDisable()
         {
-            if (grab != null) grab.selectExited.RemoveListener(OnReleased);
+            foreach (var h in handles) if (h != null) h.selectExited.RemoveListener(OnReleased);
+        }
+
+        bool IsHeld()
+        {
+            foreach (var h in handles) if (h != null && h.isSelected) return true;
+            return false;
         }
 
         /// <summary>Puts the panel at its place in front of the head at once.</summary>
@@ -50,6 +58,7 @@ namespace Rehere
             FaceHead();
             placed = true;
             following = false;
+            pinned = false;
         }
 
         void LateUpdate()
@@ -62,7 +71,7 @@ namespace Rehere
                 Snap();
                 return;
             }
-            if (grab != null && grab.isSelected) { FaceHead(); return; }
+            if (IsHeld() || pinned) { FaceHead(); return; }
 
             var target = TargetPosition();
             if (!following && IsOutOfView()) following = true;
@@ -104,6 +113,7 @@ namespace Rehere
             // Keep the panel where the user put it: its offset in the head's heading frame
             offset = Quaternion.Inverse(Quaternion.LookRotation(Heading())) * (transform.position - head.position);
             following = false;
+            pinned = true;
             Debug.Log($"[Rehere] panel moved, offset {offset}");
         }
     }
