@@ -5,7 +5,7 @@ XRグラスで現実の部屋に実物大で表示するビューア。XREAL AUR
 
 ![AURA で表示した cafe-couple（デモ映像のフレーム）](docs/aura_demo.jpg)
 
-*XREAL AURA で、写真から作った 2 人とテーブルを研究室の本棚の前に置いたところ（パネルの「● Rec」で録画。パススルーのカメラ映像と 3D の合成）*
+*XREAL AURA で、写真から作った 2 人とテーブルを研究室の本棚の前に置いたところ（パネルの「● Rec」で録画。パススルーのカメラ映像と 3D の合成）。動画：[YouTube（30秒）](https://youtu.be/hkO6dlGJTVY)*
 
 ## 構成
 
@@ -56,7 +56,7 @@ $adb = "C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Data\PlaybackEngine
 - AURA はアプリのボタンのほかに、クイック設定の「スクリーン レコーダー」や `adb shell screenrecord` でも同じ合成映像が録れる
 - パネルや手・コントローラーのレイも映る。音声は録らない
 - PC への取り出し: `adb pull /sdcard/Movies/Rehere/<ファイル名> .`
-- デモ映像（2026-12-14、AURA、30 秒、1920×1200）: `recordings/aura_demo_Rehere_20261214_142209.mp4`。
+- デモ映像（2026-12-14、AURA、30 秒、1920×1200）: [YouTube](https://youtu.be/hkO6dlGJTVY)。元のファイルは `recordings/aura_demo_Rehere_20261214_142209.mp4`。
   シーンは cafe-couple。パネルを脇へ寄せ、部屋を見回してから近づいてテーブルのカップをのぞき込む。
   動画は大きいので git には入れていない（`recordings/` は `.git/info/exclude` で除外。README の画像はそのフレーム）
 - 詳しくは [AuraSandbox](https://github.com/IWATSUKI-Masami/AuraSandbox#録画デモ映像) と [XrealBeamSandbox](https://github.com/IWATSUKI-Masami/XrealBeamSandbox#録画デモ映像) の README
