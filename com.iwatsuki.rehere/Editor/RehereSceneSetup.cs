@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Events;
 using UnityEngine;
@@ -16,7 +17,9 @@ namespace Rehere.Editor
     /// </summary>
     public static class RehereSceneSetup
     {
-        static readonly Vector2 PanelSize = new Vector2(560f, 300f);
+        static readonly Vector2 PanelSize = new Vector2(560f, 300f); // with two rows of buttons
+        const float ButtonRowHeight = 60f;
+        const float ButtonMargin = 6f;
         // 0.6 mm per pixel: the panel is about 34 cm wide (AURA's view is narrow); the corner grip resizes it
         const float PanelScale = 0.0006f;
         static readonly Color PanelColor = new Color(0.08f, 0.12f, 0.25f, 0.85f);
@@ -29,14 +32,16 @@ namespace Rehere.Editor
         /// <param name="head">The rig's camera</param>
         /// <param name="planes">The rig's plane manager, or null on devices without plane detection</param>
         /// <param name="panelPosition">Where the panel is shown in the Editor; at runtime it follows the head (RehereLazyFollow)</param>
-        public static RehereSceneViewer Create(Camera head, ARPlaneManager planes, Vector3 panelPosition, TextAsset[] bundledScenes)
+        /// <param name="extraButtons">Device-specific buttons added after the standard ones (e.g. recording on XREAL)</param>
+        public static RehereSceneViewer Create(Camera head, ARPlaneManager planes, Vector3 panelPosition, TextAsset[] bundledScenes,
+            (string label, UnityAction action)[] extraButtons = null)
         {
             var go = new GameObject("Rehere");
             var floor = go.AddComponent<RehereFloor>();
             SetFields(floor, ("head", head.transform), ("planeManager", planes));
 
             var viewer = go.AddComponent<RehereSceneViewer>();
-            var (status, panel) = CreatePanel(head, panelPosition, viewer);
+            var (status, panel) = CreatePanel(head, panelPosition, viewer, extraButtons ?? new (string, UnityAction)[0]);
             var so = new SerializedObject(viewer);
             so.FindProperty("floor").objectReferenceValue = floor;
             so.FindProperty("status").objectReferenceValue = status;
@@ -48,14 +53,24 @@ namespace Rehere.Editor
             return viewer;
         }
 
-        static (Text status, RehereLazyFollow panel) CreatePanel(Camera head, Vector3 position, RehereSceneViewer viewer)
+        static (Text status, RehereLazyFollow panel) CreatePanel(Camera head, Vector3 position, RehereSceneViewer viewer, (string label, UnityAction action)[] extraButtons)
         {
+            var buttons = new (string label, UnityAction action)[]
+            {
+                ("◀ Scene", viewer.Previous), ("Scene ▶", viewer.Next), ("In front", viewer.PlaceInFront),
+                ("Floor ▲", viewer.FloorUp), ("Floor ▼", viewer.FloorDown), ("Reset", viewer.Reload),
+            }.Concat(extraButtons).ToArray();
+            const int columns = 3;
+            var rows = (buttons.Length + columns - 1) / columns;
+            // The status text on top, the buttons in rows below; extra rows make the panel taller
+            var height = PanelSize.y + Mathf.Max(0, rows - 2) * ButtonRowHeight;
+
             var canvasGo = new GameObject("Rehere Panel", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(TrackedDeviceGraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             canvas.worldCamera = head;
             var rt = (RectTransform)canvasGo.transform;
-            rt.sizeDelta = PanelSize;
+            rt.sizeDelta = new Vector2(PanelSize.x, height);
             rt.position = position;
             // Face the user standing at the origin
             rt.rotation = Quaternion.LookRotation(position - new Vector3(0f, position.y, 0f));
@@ -76,25 +91,19 @@ namespace Rehere.Editor
             panel.color = PanelColor;
             panel.transform.SetAsFirstSibling(); // behind the handles made above
 
-            var status = CreateUiChild<Text>("Status", rt, new Vector2(0f, 0.45f), Vector2.one, new Vector2(20f, 0f), new Vector2(-20f, -12f));
+            var status = CreateUiChild<Text>("Status", rt, new Vector2(0f, (rows * ButtonRowHeight + 15f) / height), Vector2.one, new Vector2(20f, 0f), new Vector2(-20f, -12f));
             status.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             status.fontSize = 24;
             status.color = Color.white;
             status.supportRichText = true;
             status.text = "Rehere";
 
-            var buttons = new (string label, UnityAction action)[]
-            {
-                ("◀ Scene", viewer.Previous), ("Scene ▶", viewer.Next), ("In front", viewer.PlaceInFront),
-                ("Floor ▲", viewer.FloorUp), ("Floor ▼", viewer.FloorDown), ("Reset", viewer.Reload),
-            };
-            const int columns = 3;
             for (var i = 0; i < buttons.Length; i++)
             {
                 var col = i % columns;
-                var row = i / columns;
-                var min = new Vector2(col / (float)columns, 0.22f - row * 0.2f + 0.02f);
-                var max = new Vector2((col + 1) / (float)columns, 0.42f - row * 0.2f);
+                var bottom = ButtonMargin + (rows - 1 - i / columns) * ButtonRowHeight;
+                var min = new Vector2(col / (float)columns, bottom / height);
+                var max = new Vector2((col + 1) / (float)columns, (bottom + ButtonRowHeight) / height);
                 CreateButton(rt, buttons[i].label, buttons[i].action, min, max);
             }
             resize.transform.SetAsLastSibling(); // the grip overlaps the corner: draw it on top
