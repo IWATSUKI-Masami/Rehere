@@ -3,6 +3,10 @@
 1枚の写真から作った3Dシーン（[one-image-to-3d-scene](https://github.com/IWATSUKI-Masami/one-image-to-3d-scene)）を、
 XRグラスで現実の部屋に実物大で表示するビューア。XREAL AURATHON（2027年1月3日締切）への応募用。
 
+![AURA で表示した cafe-couple（デモ映像のフレーム）](docs/aura_demo.jpg)
+
+*XREAL AURA で、写真から作った 2 人とテーブルを研究室の本棚の前に置いたところ（パネルの「● Rec」で録画。パススルーのカメラ映像と 3D の合成）*
+
 ## 構成
 
 | 場所 | 中身 |
@@ -52,6 +56,9 @@ $adb = "C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Data\PlaybackEngine
 - AURA はアプリのボタンのほかに、クイック設定の「スクリーン レコーダー」や `adb shell screenrecord` でも同じ合成映像が録れる
 - パネルや手・コントローラーのレイも映る。音声は録らない
 - PC への取り出し: `adb pull /sdcard/Movies/Rehere/<ファイル名> .`
+- デモ映像（2026-12-14、AURA、30 秒、1920×1200）: `recordings/aura_demo_Rehere_20261214_142209.mp4`。
+  シーンは cafe-couple。パネルを脇へ寄せ、部屋を見回してから近づいてテーブルのカップをのぞき込む。
+  動画は大きいので git には入れていない（`recordings/` は `.git/info/exclude` で除外。README の画像はそのフレーム）
 - 詳しくは [AuraSandbox](https://github.com/IWATSUKI-Masami/AuraSandbox#録画デモ映像) と [XrealBeamSandbox](https://github.com/IWATSUKI-Masami/XrealBeamSandbox#録画デモ映像) の README
 
 ## テスト
