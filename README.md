@@ -35,8 +35,24 @@ $adb = "C:\Program Files\Unity\Hub\Editor\6000.6.11f1\Editor\Data\PlaybackEngine
 - 物体：手（Air 2 Ultra / AURA）またはコントローラーのレイでつかんで移動・回転。両手でつかむと拡大縮小
 - パネル：起動時は目の前の少し下に出て、大きく向きを変えるとついてくる。上のタイトルバーで移動、右下の角で拡大縮小（手で置いたらその場にとどまる）
   - ◀ Scene / Scene ▶（切り替え）、In front（いま見ている方向に置き直す。パネルも目の前に戻る）、Floor ▲▼（床の高さを5cmずつ補正）、Reset（読み直し）
+  - ● Rec（録画の開始・停止。下の「録画」）。機種ごとのボタンは `RehereSceneSetup.Create` の `extraButtons` で足す
   - ボタンは押した瞬間に反応する（ハンドのピンチ中はレイが揺れて、通常のクリックにならないため）
 - 床：平面検出がある機種は検出した床、ない機種（One Pro + Eye）は「頭の高さ − 1.55m」
+
+## 録画（デモ映像）
+
+パネルの **● Rec** で録画し、もう一度押すと止まる（表示は「■ Stop」）。録画の仕組みは機種ごとに違うので、各プロジェクト側に置いている。
+
+| 機種 | 録れるもの | 仕組み | 保存先 |
+|---|---|---|---|
+| **AURA** | パススルーのカメラ映像＋3D（1920×1200） | Android の MediaProjection。録画のたびにシステムの確認ダイアログで「開始」を押す | `/sdcard/Movies/Rehere/` |
+| **One Pro + Eye** | Eye のカメラ映像＋3D（1920×1080） | XREAL SDK のキャプチャ | `Movies/Rehere` とアプリのフォルダ |
+| Air 2 Ultra | 3D だけ（グリーンバック。別に撮った部屋の映像とクロマキー合成する） | XREAL SDK のキャプチャ | 同上 |
+
+- AURA はアプリのボタンのほかに、クイック設定の「スクリーン レコーダー」や `adb shell screenrecord` でも同じ合成映像が録れる
+- パネルや手・コントローラーのレイも映る。音声は録らない
+- PC への取り出し: `adb pull /sdcard/Movies/Rehere/<ファイル名> .`
+- 詳しくは [AuraSandbox](https://github.com/IWATSUKI-Masami/AuraSandbox#録画デモ映像) と [XrealBeamSandbox](https://github.com/IWATSUKI-Masami/XrealBeamSandbox#録画デモ映像) の README
 
 ## テスト
 
